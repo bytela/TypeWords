@@ -20,5 +20,17 @@
     "hidden": false,
     "category": "中国考试",
     "tags": ["大学英语"]
+  },
+  {
+    "id": "ielts",
+    "enName": "ielts",
+    "name": "IELTS",
+    "description": "雅思词库",
+    "category": "国际考试",
+    "tags": ["IELTS"],
+    "url": "IELTS_3_T.json",
+    "length": 3575,
+    "language": "en",
+    "translateLanguage": "zh-CN"
   }
 ]
