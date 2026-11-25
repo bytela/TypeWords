@@ -14,6 +14,7 @@ import { useI18n } from 'vue-i18n'
 import { Supabase } from '@/core/utils/supabase.ts'
 import MiniProgram from '@/components/MiniProgram.vue'
 import WordCollectPopover from '@/components/word/WordCollectPopover.vue'
+import { phoneticsNav } from '@/core/config/phonetics-messages'
 
 const router = useRouter()
 const { toggleTheme, getTheme, setTheme } = useTheme()
@@ -43,11 +44,12 @@ watch(
   }
 )
 
-const { locales, setLocale } = useI18n()
+const { locale, locales, setLocale } = useI18n()
 const route = useRoute()
+const phoneticsLabel = $computed(() => phoneticsNav[locale.value] ?? phoneticsNav.en)
 
 const showIcon = $computed(() => {
-  return ['/words', '/articles', '/setting', '/help', '/doc', '/feedback'].includes(route.path)
+  return ['/words', '/articles', '/phonetics', '/setting', '/help', '/doc', '/feedback'].includes(route.path)
 })
 
 onMounted(() => {
@@ -91,6 +93,10 @@ function onMouseLeave() {
           <IconFluentBookLetter20Regular />
           <span>{{ $t('articles') }}</span>
         </NuxtLink>
+        <NuxtLink to="/phonetics" class="row" :aria-label="phoneticsLabel" :title="phoneticsLabel">
+          <IconBxVolumeFull />
+          <span>{{ phoneticsLabel }}</span>
+        </NuxtLink>
         <NuxtLink to="/feedback" class="row">
           <IconFluentCommentEdit20Regular />
           <span>{{ $t('feedback') }}</span>
@@ -132,6 +138,10 @@ function onMouseLeave() {
           <IconFluentBookLetter20Regular />
           <span>{{ $t('articles') }}</span>
         </div>
+        <NuxtLink to="/phonetics" class="nav-item" :class="{ active: route.path === '/phonetics' }">
+          <IconBxVolumeFull />
+          <span>{{ phoneticsLabel }}</span>
+        </NuxtLink>
         <div class="nav-item" @click="router.push('/setting')" :class="{ active: route.path === '/setting' }">
           <IconFluentSettings20Regular />
           <span>{{ $t('setting') }}</span>
