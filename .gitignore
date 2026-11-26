@@ -38,5 +38,6 @@ report.html
 .env.*
 !.env.example
 public/vscode
+/public/videos/
 apps/TypeWordsMiniApp
 *.tsbuildinfo

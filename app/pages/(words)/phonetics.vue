@@ -2,13 +2,16 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getPhoneticsMessages } from '@/core/config/phonetics-messages'
-import { phonemeGroups, phoneticsMediaOrigin, type Phoneme } from '@/core/config/phonetics'
+import { getLocalPhoneticsVideoFile, phonemeGroups, phoneticsMediaOrigin, type Phoneme } from '@/core/config/phonetics'
 import { shuffle } from '@/core/utils'
 
 const { locale } = useI18n()
+const { baseURL } = useRuntimeConfig().app
 const copy = computed(() => getPhoneticsMessages(locale.value))
 const showChinese = computed(() => ['zh', 'tw'].includes(locale.value))
 const filters = ['all', 'vowels', 'consonants'] as const
+const videoNumbers = [1, 2] as const
+type VideoNumber = (typeof videoNumbers)[number]
 const allPhonemes = phonemeGroups.flatMap(group => group.items)
 const bySymbol = new Map(allPhonemes.map(phoneme => [phoneme.symbol, phoneme]))
 const counts = {
@@ -23,6 +26,7 @@ const randomOrder = shallowRef<Phoneme[] | null>(null)
 const selected = shallowRef<Phoneme | null>(null)
 const detailDialog = ref<HTMLDialogElement>()
 const detailVideo = ref<HTMLVideoElement>()
+const selectedVideo = ref<VideoNumber>(1)
 const videoError = ref(false)
 const audioError = ref(false)
 const playing = ref<string>()
@@ -41,7 +45,12 @@ const visibleGroups = computed(() => {
     })
 })
 const contrast = computed(() => selected.value && bySymbol.get(selected.value.contrast))
-const videoUrl = computed(() => selected.value && `${phoneticsMediaOrigin}/video/phonetics/${selected.value.media}.mp4`)
+const videoUrl = computed(() => {
+  const phoneme = selected.value
+  if (!phoneme) return
+  if (selectedVideo.value === 2) return `${baseURL.replace(/\/$/, '')}/videos/${getLocalPhoneticsVideoFile(phoneme)}`
+  return `${phoneticsMediaOrigin}/video/phonetics/${phoneme.media}.mp4`
+})
 
 useSeoMeta({
   title: () => `${copy.value.title} - TypeWords`,
@@ -86,9 +95,17 @@ async function playPhoneme({ symbol, media }: Phoneme) {
 async function openDetails(phoneme: Phoneme) {
   stopAudio()
   selected.value = phoneme
+  selectedVideo.value = 1
   videoError.value = false
   await nextTick()
   detailDialog.value?.showModal()
+}
+
+function selectVideo(videoNumber: VideoNumber) {
+  if (selectedVideo.value === videoNumber) return
+  detailVideo.value?.pause()
+  selectedVideo.value = videoNumber
+  videoError.value = false
 }
 
 function clearDetails() {
@@ -202,9 +219,22 @@ onBeforeUnmount(stopAudio)
 
         <div class="detail-content">
           <section>
-            <h3>{{ copy.video }}</h3>
+            <div class="video-heading">
+              <h3>{{ copy.video }}</h3>
+              <div class="button-group" role="group" :aria-label="copy.video">
+                <button
+                  v-for="videoNumber in videoNumbers"
+                  :key="videoNumber"
+                  type="button"
+                  :aria-pressed="selectedVideo === videoNumber"
+                  @click="selectVideo(videoNumber)"
+                >
+                  {{ copy.videoOption(videoNumber) }}
+                </button>
+              </div>
+            </div>
             <video
-              :key="selected.media"
+              :key="videoUrl"
               ref="detailVideo"
               class="phoneme-video"
               :src="videoUrl"
@@ -216,8 +246,10 @@ onBeforeUnmount(stopAudio)
               @error="videoError = true"
             ></video>
             <p v-if="videoError" class="media-error" role="status">
-              {{ copy.videoError }}
-              <a :href="videoUrl" target="_blank" rel="noopener noreferrer">{{ copy.openVideo }}</a>
+              {{ selectedVideo === 1 ? copy.videoError : copy.localVideoError }}
+              <a v-if="selectedVideo === 1" :href="videoUrl" target="_blank" rel="noopener noreferrer">
+                {{ copy.openVideo }}
+              </a>
             </p>
           </section>
           <div class="detail-notes">
@@ -288,6 +320,7 @@ html.dark .phonetics-page {
 .group-links,
 .detail-heading,
 .detail-title,
+.video-heading,
 .compare {
   display: flex;
   align-items: center;
@@ -517,6 +550,15 @@ html.dark .phonetics-page {
 .detail-content h3 {
   margin: 0 0 0.6rem;
   font-size: 1rem;
+}
+
+.video-heading {
+  justify-content: space-between;
+  margin-bottom: 0.6rem;
+}
+
+.video-heading h3 {
+  margin: 0;
 }
 
 .phoneme-video {

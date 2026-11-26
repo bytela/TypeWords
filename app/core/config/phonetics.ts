@@ -18,6 +18,33 @@ type PhonemeGroup = {
 // The audio and video files on the TypeWords CDN share the same basenames.
 export const phoneticsMediaOrigin = 'https://files.typewords.cc'
 
+const sharedLocalVideos: Partial<Record<string, string>> = {
+  p: 'p-b',
+  b: 'p-b',
+  t: 't-d',
+  d: 't-d',
+  k: 'k-g',
+  g: 'k-g',
+  f: 'f-v',
+  v: 'f-v',
+  'voiceless-th': 'th',
+  'voiced-th': 'th',
+  s: 's-z',
+  z: 's-z',
+  sh: 'sh-zh',
+  zh: 'sh-zh',
+  ch: 'ch-j',
+  j: 'ch-j',
+  tr: 'tr-dr',
+  dr: 'tr-dr',
+  ts: 'ts-dz',
+  dz: 'ts-dz',
+}
+
+export function getLocalPhoneticsVideoFile({ media }: Phoneme) {
+  return `${sharedLocalVideos[media] ?? media}.mp4`
+}
+
 export const phonemeGroups: PhonemeGroup[] = [
   {
     id: 'monophthongs',
